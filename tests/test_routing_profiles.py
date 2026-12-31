@@ -1,73 +1,84 @@
+"""Codex routes, model families, and routing reference stay consistent."""
+import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "plugins/high-agency/skills/high-agency-coding/SKILL.md"
-ROUTING = ROOT / "plugins/high-agency/skills/high-agency-coding/references/model-routing.md"
+PLUGIN = ROOT / "plugins/high-agency"
+SKILL = PLUGIN / "skills/high-agency-coding/SKILL.md"
+ROUTING = PLUGIN / "skills/high-agency-coding/references/model-routing.md"
+
+sys.path.insert(0, str(PLUGIN / "scripts"))
+import model_catalog  # noqa: E402
 
 
-class RoutingPolicyTests(unittest.TestCase):
-    def test_core_is_single_agent_first_and_progressive(self):
-        text = SKILL.read_text(encoding="utf-8")
-        self.assertIn("Start single-agent with the current model", text)
-        self.assertIn("read `references/model-routing.md`", text)
+class CodexRoutingReferenceTests(unittest.TestCase):
+    def setUp(self):
+        self.text = ROUTING.read_text(encoding="utf-8")
 
-    def test_unified_preflight_drives_route_and_model(self):
-        text = SKILL.read_text(encoding="utf-8")
-        self.assertIn("## Unified preflight", text)
-        self.assertIn("before the first code/config mutation", text)
-        self.assertIn("write exactly one compact five-line preflight block", text)
-        for field in ("Preflight:", "Complexity:", "Route:", "Model:", "Impact:"):
-            self.assertIn(field, text)
-        self.assertIn("Derive all five lines from the **same inspection**", text)
-        self.assertIn("Do not summarize first and then independently reconsider routing", text)
-        for route in ("DIRECT", "CHEAP DELEGATE", "BROAD MAP", "WORKHORSE", "STRONG REASONING"):
-            self.assertIn(route, text)
-        for family in ("Luna", "Terra", "Sol", "Astra"):
-            self.assertIn(family, text)
-        self.assertIn("current runtime catalog", text)
+    def test_routes_match_the_catalog_helper(self):
+        self.assertIn("`DIRECT`", self.text)
+        for route, (families, _effort) in model_catalog.ROLES.items():
+            row = next(line for line in self.text.splitlines() if line.startswith(f"| `{route}`"))
+            self.assertIn(families[0].capitalize(), row, route)
+        self.assertIn("references/model-routing.md", SKILL.read_text(encoding="utf-8"))
 
-    def test_routing_requires_native_dispatch_matching_preflight(self):
-        skill = SKILL.read_text(encoding="utf-8")
-        routing = ROUTING.read_text(encoding="utf-8")
-        self.assertIn("spawn the selected native Codex subagent", skill)
-        self.assertIn("actual spawn request must match the preflight `Model:` line", skill)
-        self.assertIn("Merely saying that Astra/Sol/Terra/Luna should be used is not execution", skill)
-        self.assertIn("counts as executed only when the delegated subagent was actually spawned", routing)
-
-    def test_original_impact_line_remains_immutable(self):
-        text = SKILL.read_text(encoding="utf-8")
-        self.assertIn("The first `Impact:` line is immutable", text)
-        self.assertIn("do not emit a replacement preflight", text)
-
-    def test_openai_model_tiers_come_from_current_catalog(self):
+    def test_current_generation_is_named_without_pinning_ids(self):
+        for release in ("GPT-6 Luna", "GPT-6.1 Terra", "GPT-6.2 Sol", "GPT-6.3 Astra"):
+            self.assertIn(release, self.text)
+            # Every release named here is one the catalog helper can resolve.
+            identifier = release.lower().replace(" ", "-")
+            self.assertIsNotNone(model_catalog.MODEL.match(identifier), identifier)
+        self.assertIn("snapshot, not a catalog", self.text)
         for path in (SKILL, ROUTING):
-            text = path.read_text(encoding="utf-8")
-            for family in ("Astra", "Sol", "Terra", "Luna"):
-                self.assertIn(family, text)
-            self.assertNotRegex(text, r"gpt-\d+(?:\.\d+)*-(?:astra|sol|terra|luna)")
-        self.assertIn("model/list", ROUTING.read_text(encoding="utf-8"))
+            self.assertNotRegex(path.read_text(encoding="utf-8"), r"gpt-\d+(?:\.\d+)*-(?:astra|sol|terra|luna)")
 
-    def test_reasoning_tiers_are_present(self):
-        text = ROUTING.read_text(encoding="utf-8")
-        for effort in ("low", "medium", "high", "xhigh", "max"):
-            self.assertRegex(text, rf"\b{re.escape(effort)}\b")
-        self.assertIn("supportedReasoningEfforts", text)
+    def test_models_and_efforts_come_from_the_running_catalog(self):
+        self.assertIn("model/list", self.text)
+        self.assertIn("model_catalog.py", self.text)
+        self.assertIn("supportedReasoningEfforts", self.text)
+        for effort in ("low", "medium", "high", "xhigh", "max", "ultra", "persistent"):
+            self.assertRegex(self.text, rf"\b{re.escape(effort)}\b")
+        self.assertIn("no fabricated IDs", self.text)
+        self.assertIn("no user or admin pin rewritten", self.text)
 
-    def test_nested_codex_exec_is_discouraged(self):
-        text = ROUTING.read_text(encoding="utf-8")
-        self.assertIn("Do **not** launch nested `codex exec`", text)
+    def test_unit_tiers_map_to_luna_sol_astra(self):
+        section = self.text[self.text.index("## Unit tiers"):self.text.index("## A good handoff")]
+        for needle in ("Luna / low", "Sol / medium", "Astra / high", "Astra / xhigh"):
+            self.assertIn(needle, section)
 
-    def test_delegation_is_shallow_and_bounded(self):
-        text = ROUTING.read_text(encoding="utf-8")
-        self.assertIn("at most 2 concurrent delegated agents", text)
-        self.assertIn("Child agents should not recursively spawn", text)
+    def test_writing_child_gets_the_unit_contract(self):
+        self.assertIn("high-agency-unit/SKILL.md", self.text)
+        self.assertIn("Unit / Files / Check / Cut / Open", self.text)
+        self.assertIn("Do not switch branches, commit, push, or run gh", self.text)
 
-    def test_handoff_packet_is_compact(self):
-        text = ROUTING.read_text(encoding="utf-8")
-        for field in ("Goal", "Relevant evidence", "Constraints", "Expected return", "Stop condition"):
-            self.assertIn(field, text)
+    def test_fallbacks_end_on_the_current_main_model(self):
+        section = self.text[self.text.index("## When a model is unavailable"):self.text.index("## Evidence")]
+        chains = [line for line in section.splitlines() if line.startswith("- ")]
+        self.assertEqual(len(chains), 4)
+        for chain in chains:
+            self.assertTrue(chain.endswith("current main model"), chain)
+        self.assertIn("Fall back once", section)
+
+    def test_routing_is_not_claimed_without_evidence(self):
+        self.assertIn("counts as executed only when the child was actually spawned", self.text)
+        self.assertIn("UNVERIFIED", self.text)
+        self.assertIn("Never claim a model, role, check, or guard ran", SKILL.read_text(encoding="utf-8"))
+
+    def test_delegation_stays_native_and_shallow(self):
+        self.assertIn("Never launch a nested `codex exec`", self.text)
+        self.assertIn("Two concurrent children is the normal ceiling", self.text)
+        self.assertIn("Children do not delegate further", self.text)
+
+
+class ManifestTests(unittest.TestCase):
+    def test_both_manifests_agree(self):
+        codex = json.loads((PLUGIN / ".codex-plugin/plugin.json").read_text())
+        generic = json.loads((PLUGIN / "plugin.json").read_text())
+        self.assertEqual(codex["version"], generic["version"])
+        self.assertEqual(codex["description"], generic["description"])
 
 
 if __name__ == "__main__":

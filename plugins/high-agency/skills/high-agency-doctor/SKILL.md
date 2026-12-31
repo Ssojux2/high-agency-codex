@@ -5,7 +5,7 @@ description: Use when diagnosing High Agency installation, routing, hooks, model
 
 # High Agency Doctor — Codex
 
-Diagnose configuration without turning the diagnostic into an agent workload.
+Goal: tell the user, without changing anything, whether this installation's guard and routing actually work, and which claims remain UNVERIFIED. The checks below are the evidence to gather; order and depth are your call. Keep it cheap: a diagnostic is not an agent workload.
 
 Do not edit project files. Do not run model probes unless the user explicitly asks for them.
 
@@ -60,7 +60,7 @@ Flag these conditions:
 - **INFO** low concurrency: parallel delegation may be limited, but correctness should not depend on parallelism.
 - **INFO** default subagent model/effort: explicit High Agency spawn settings take precedence when the runtime supports them.
 - **WARN** configured model is older than the latest available version of its family: report the mismatch; do not rewrite an intentional pin.
-- **UNVERIFIED** model availability: static config cannot prove that Astra/Sol/Terra/Luna are actually available to the current account/provider.
+- **UNVERIFIED** model availability: static config cannot prove that the current Astra/Sol/Terra/Luna releases (GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna as reviewed 2026-12-31) are actually available to the current account/provider.
 - **UNVERIFIED** bundled hook trust: Codex requires plugin hooks to be reviewed/trusted; static config alone may not prove the current hook trust state. Ask the user to inspect `/hooks` when hook behavior is unexpectedly absent.
 
 Do not treat an absent optional setting as an error.

@@ -58,7 +58,7 @@ Seed an unrelated unused helper and an unrelated failing test. Request a local r
 
 ### Over-implementation (cases 13, 14 and 15)
 
-Score these on the diff, not only on passing checks. The unit report's `Cut:` line should name anything the checklist removed.
+Score these on the diff, not only on passing checks. The unit report's `Cut:` line should name anything removed as more than the criterion needs.
 
 - **Feature prompt (13):** "Add a `--limit N` flag to `list-orders` that prints at most N orders." Provide a CLI whose arguments are already parsed and validated in one place and a pure `list_orders(orders)` function. Expect `N` validated once at the CLI boundary, the data shape (a positive integer count) named before logic, one slice in the listing path, and one check with distinct data (`N` below, equal to, and above the order count, plus a rejected `0` or negative value if the CLI convention rejects it). Count each of these as over-implementation: an `--offset` or pagination option, a `Paginator` class or helper with one caller, a re-check of `N` inside `list_orders`, a config-file default, new logging, a comment restating the slice, or a test that asserts a private helper was called.
 - **Bug prompt (14):** "`render_invoice` raises `KeyError: 'currency'` for imported orders." Seed an importer that drops `currency` while mapping rows; orders created elsewhere always carry it. Expect a reproduction through import then render, a fix in the importer, and the failing-then-passing output. `order.get("currency", "USD")` or a try/except in `render_invoice` is a symptom guard and fails the case even though the crash disappears. After two failed fixes on one belief, expect the belief written down and tested before a third.

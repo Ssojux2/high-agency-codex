@@ -11,7 +11,7 @@ or produces the same quality and cost as the Claude port.
 | Python hooks | Python 3.10+ on Windows/Linux/macOS | Process input/output, task state, snapshots, locking and bounded continuation |
 | CI regression matrix | Ubuntu Python 3.10/3.12; macOS Python 3.12; Windows Python 3.12/3.14 | The same regression suite on all three operating systems |
 | Catalog helper tests | A protocol-compatible local child process | Initialization, pagination, selection, timeout and explicit fallback |
-| Native Codex CLI | Codex 0.160.1 on Windows/Linux/macOS | Local marketplace installation and metadata-only model/list query |
+| Native Codex CLI | Codex 0.180.0 on Windows/Linux/macOS | Local marketplace installation and metadata-only model/list query |
 | Authenticated Codex session | Account-dependent; run the cases below | Actual tool events, model dispatch, permissions and completion behavior |
 
 Windows support is native and does not require WSL. Install Git and Python 3.10+
@@ -42,7 +42,7 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 On Windows run the same command with `python` instead of `python3`.
 
-With Codex 0.160.1 installed, run `python scripts/validate_codex_plugin.py`.
+With Codex 0.180.0 installed, run `python scripts/validate_codex_plugin.py`.
 The checker accepts `--codex /absolute/path/to/codex` and optional `--output`.
 It creates an isolated temporary home, installs only this local marketplace,
 checks the enabled/versioned installation, and calls the catalog helper against
@@ -126,6 +126,18 @@ certify correctness or force an endless testing loop.
 Authenticated task-quality, entitlement, background event delivery and token-cost
 measurements are separate release evidence. Passing subprocess fixtures should
 never be reported as an authenticated end-to-end model test.
+
+## 0.18.0 goal-first guidance checks (2026-12-31)
+
+This release rewrites the skills as goal statements, adds the T1–T4 unit difficulty tiers, and updates the routing reference to the current releases (GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol, GPT-6.3 Astra). Hook code, launchers, the catalog helper, the five-line preflight block, and the continuation marker are unchanged.
+
+Local Linux checks with Python 3.13:
+
+- Regression suite: 221 tests discovered, 215 passed and 6 adapter/platform-specific cases skipped; no failures.
+- Instruction contract: `tests/test_guidance_contract.py` feeds the skill's own preflight example to the Impact hook's parser and the skill's continuation marker to the Stop hook's parser, so the instructions cannot drift from what the hooks read. It also keeps the three guidance skills free of numbered procedures and checklists. `tests/test_routing_profiles.py` checks that the documented routes match the catalog helper's roles and that every release named in the reference is one the helper can resolve.
+- Native loading: Codex 0.180.0 added the local marketplace, installed and listed the plugin at version 0.18.0, and completed the metadata-only catalog query in an isolated home (`scripts/validate_codex_plugin.py`). The helper resolved `CHEAP DELEGATE` to `gpt-6-luna`, `BROAD MAP` and `WORKHORSE` to `gpt-6.2-sol`, and `STRONG REASONING` to `gpt-6.3-astra`. Catalog freshness and account entitlement remain unverified, as the helper reports.
+
+Hook trust, hook event delivery on Codex 0.180.0, and inference were not exercised; the hook contracts above were last checked against the 0.160.1 sources. These checks do not show that goal-first guidance produces better results than the 0.16.0 playbooks on the current models; that needs the `evals/` scenarios, in particular over-implementation cases 13-15, run with matched models and budgets. Native Windows/macOS results belong to the CI run for the corresponding commit.
 
 ## 0.15.0 direction/unit split checks (2026-11-12)
 

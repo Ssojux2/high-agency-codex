@@ -28,8 +28,8 @@ class CodexDoctorContractTests(unittest.TestCase):
         text = ROUTING.read_text(encoding="utf-8")
         for fragment in ("Luna", "Terra", "Sol", "Astra", "current main model"):
             self.assertIn(fragment, text)
-        self.assertIn("Explicit fallback chains", text)
-        self.assertIn("current catalog", text)
+        self.assertIn("## When a model is unavailable", text)
+        self.assertIn("running catalog", text)
 
     def test_catalog_lookup_is_not_a_model_probe(self):
         text = DOCTOR.read_text(encoding="utf-8")

@@ -1,16 +1,10 @@
 # high-agency
 
-Version: **0.16.0**
+Version: **0.18.0**
 
-Version 0.16.0 runs feature work on its own branch, commits each verified unit, and opens a pull request after the Finish checks. See [branch-and-pr](skills/high-agency-coding/references/branch-and-pr.md).
+Version 0.18.0 rewrites the skills as goal statements: they say what a finished task, unit, or pass looks like and leave the method to the model. It adds the T1–T4 unit difficulty tiers, and the routing reference names the current releases of each family (GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol, GPT-6.3 Astra). Hooks, the preflight format, the routes, and the catalog helper are unchanged.
 
-Version 0.15.0 splits direction from implementation: `high-agency-coding` sets outcome, scope, route, and verification budget, and each unit of code work follows the new `high-agency-unit` skill (playbooks, over-implementation checklist, unit report). See [unit examples and attribution](skills/high-agency-unit/references/unit-craft.md). Hooks, the preflight format, and model selection are unchanged.
-
-Version 0.14.0 bounds repeated verification: a passing check is not rerun on an unchanged snapshot, a failing check gets one focused fix and one retest, and confidence comes from distinct test data in a single run rather than repetitions. The verification hook denies one identical no-new-evidence rerun at `PreToolUse`; repeating the same command afterwards runs it.
-
-Version 0.13.0 adds explicit assumptions, proportional implementation, focused edits, and observable acceptance criteria to the coding and bounded-autonomy skills. See [direction examples and attribution](skills/high-agency-coding/references/coding-principles.md). Existing hooks, model selection, and platform launchers are unchanged.
-
-The 0.12.1 hook fix remains included: whitespace-heavy assistant responses stay within the Impact parser timeout, CRLF and horizontal whitespace are supported, and Codex keeps its native Stop decision format.
+Earlier releases: 0.16.0 feature branch and pull request; 0.15.0 direction and unit layers ([attribution](skills/high-agency-unit/references/unit-craft.md)); 0.14.0 rerun denial in the verification hook; 0.13.0 assumptions and proportional change ([attribution](skills/high-agency-coding/references/coding-principles.md)); 0.12.1 bounded Impact parsing, with CRLF and horizontal whitespace support and Codex's native Stop decision format.
 
 ## Prerequisites
 
@@ -27,8 +21,8 @@ An activated virtual environment is acceptable if Codex inherits its PATH. Nativ
 
 Lightweight Codex plugin containing:
 
-- `high-agency-coding`: direction layer — acceptance criteria, explicit assumptions, preflight, routing, and fresh verification.
-- `high-agency-unit`: unit layer — playbooks and an over-implementation checklist for writing one unit of code.
+- `high-agency-coding`: direction — what done looks like, the judgment that belongs to the model, and the commitments the guard reads.
+- `high-agency-unit`: what a finished unit of code is, its difficulty tier, and the unit report.
 - `bounded-autonomy`: opt-in bounded continuation via the bundled Stop hook.
 - `high-agency-doctor`: read-only configuration and routing diagnostics.
 - `scripts/model_catalog.py`: catalog metadata lookup and family selection.
@@ -45,7 +39,7 @@ The current main model stays the integrator. Native subtask delegation is option
 | WORKHORSE implementation | Sol → current main model |
 | Hard reasoning | Astra → Sol → current main model |
 
-Each family means its latest available supported release. Catalog query success, freshness, account entitlement/availability, native dispatch, and served-model evidence are separate checks. A successful lookup does not establish all of them.
+Each family means its latest available supported release; as reviewed on 2026-12-31 those are GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol, and GPT-6.3 Astra. Catalog query success, freshness, account entitlement/availability, native dispatch, and served-model evidence are separate checks. A successful lookup does not establish all of them.
 
 From this plugin directory, run `python3 hooks/routing_observer.py --report --session-id "<current-session-id>"` on Linux/macOS, or `python hooks/routing_observer.py --report --session-id "<current-session-id>"` on native Windows. Supply the current session ID from the host. `--report` alone returns capabilities and **UNVERIFIED** observations; it never chooses a current/latest session automatically. Add `--agent-id "<current-agent-id>"` for child scope. If `PLUGIN_DATA` is absent, pass `--state-dir "<routing-directory>"` only with the host-known routing directory; otherwise state access remains **UNVERIFIED**.
 

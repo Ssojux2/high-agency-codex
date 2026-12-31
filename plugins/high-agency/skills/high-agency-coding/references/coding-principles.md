@@ -1,6 +1,6 @@
 # Direction examples
 
-Use these examples when a requirement or the choice of a meaningful check is unclear. Apply the main skill's risk budget; these examples do not create extra workflow stages. Implementation-size and diff-scope examples live in [`high-agency-unit`](../../high-agency-unit/references/unit-craft.md).
+Worked cases for two of the judgment calls in `high-agency-coding`: which uncertainty deserves a question, and which evidence can actually expose a failure. They illustrate; they add no steps. Implementation-size and diff-scope cases live in [`high-agency-unit`](../../high-agency-unit/references/unit-craft.md).
 
 ## Resolve the consequential uncertainty
 
@@ -29,7 +29,7 @@ A successful process exit is evidence about that process. It proves task complet
 
 ## Source and adaptation
 
-These examples, the direction rules for assumptions and acceptance criteria, and the surgical and proportional rules now in `high-agency-unit` are independently worded adaptations of the Karpathy-inspired community guidelines in [`multica-ai/andrej-karpathy-skills`](https://github.com/multica-ai/andrej-karpathy-skills/tree/2c606141936f1eeef17fa3043a72095b4765b9c2), inspected at commit `2c606141936f1eeef17fa3043a72095b4765b9c2`.
+These examples, the direction guidance on assumptions and evidence, and the proportional-change qualities in `high-agency-unit` are independently worded adaptations of the Karpathy-inspired community guidelines in [`multica-ai/andrej-karpathy-skills`](https://github.com/multica-ai/andrej-karpathy-skills/tree/2c606141936f1eeef17fa3043a72095b4765b9c2), inspected at commit `2c606141936f1eeef17fa3043a72095b4765b9c2`.
 
 Reviewed sources: [`CLAUDE.md`](https://github.com/multica-ai/andrej-karpathy-skills/blob/2c606141936f1eeef17fa3043a72095b4765b9c2/CLAUDE.md), [`skills/karpathy-guidelines/SKILL.md`](https://github.com/multica-ai/andrej-karpathy-skills/blob/2c606141936f1eeef17fa3043a72095b4765b9c2/skills/karpathy-guidelines/SKILL.md), and [`EXAMPLES.md`](https://github.com/multica-ai/andrej-karpathy-skills/blob/2c606141936f1eeef17fa3043a72095b4765b9c2/EXAMPLES.md). Upstream plugin metadata names `forrestchang` as author and declares MIT. The project is inspired by Karpathy's observations; it is not presented as authored or endorsed by him.
 

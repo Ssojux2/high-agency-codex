@@ -1,8 +1,8 @@
 # High Agency for Codex
 
-High Agency is a lightweight coding scaffold designed to use the LLM's own capability first, then spend extra process, stronger models, or deeper reasoning only where they materially improve correctness.
+High Agency is a lightweight coding scaffold that trusts the model. It states what a finished task looks like and leaves the method to the LLM, then spends extra process, stronger models, or deeper reasoning only where they materially improve correctness.
 
-Current version: **0.16.0**
+Current version: **0.18.0**
 
 ## Prerequisites
 
@@ -27,83 +27,63 @@ Then open `/plugins`, install **high-agency**, and review/trust the bundled hook
 
 > **v0.12.0 routing audit:** catalog query success, freshness, account entitlement, and native dispatch are now separate evidence checks. Read-only routing observations report only the metadata the host exposes. Validation combines regression fixtures with real Codex local plugin installation and model-catalog queries on Windows, Linux, and macOS CI. Authenticated end-to-end routing still needs user-run evaluation.
 
+## Goal-first guidance in 0.18.0
+
+Earlier releases told the model how to work: step-by-step playbooks, a ten-item diff checklist, a fixed retry recipe, and exact git command sequences. 0.18.0 is written for models that do that work well without being walked through it: every skill now states the outcome and leaves the method to the model.
+
+| Skill | Before | Now |
+|---|---|---|
+| `high-agency-coding` | About 190 lines of invariants, handoff rules, retry policy, and review procedure | What done looks like, the judgment calls that belong to the model, and the three commitments the guard reads |
+| `high-agency-unit` | Five playbooks copied into context step by step, plus an over-implementation checklist | What a finished unit is, what each kind of unit has to show, and the unit report |
+| `bounded-autonomy` | A per-pass procedure | The goal of a pass and when to stop |
+| `branch-and-pr` | Exact command sequences | The outcome a reviewer should find, and the limits that never move |
+
+What did not change:
+
+- **Hooks.** The verification guard, Impact drift check, rerun denial, and bounded continuation are byte-for-byte the same. The skills still give them what they read: the `--activate` command, the five-line preflight with its `Impact:` line, and the `<!-- high-agency:continue max=N -->` marker.
+- **Routing structure.** The five routes and the Luna/Terra/Sol/Astra family policy are the same. The routing reference now names the current releases (GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol, GPT-6.3 Astra), and this release brings the T1–T4 unit tiers that the Claude Code plugin gained in 0.17.0.
+- **The lines that do not move.** Never weaken a check to get a pass, never touch changes that were in the tree before the task, never claim a model or check ran without evidence.
+
+This is an instruction change. It does not claim a measured quality or cost gain; that needs matched end-to-end runs with the scenarios in `evals/`.
+
 ## Core behavior
 
-`$high-agency-coding` defaults to **single-agent execution with the current model**.
+`$high-agency-coding` defaults to **single-agent execution with the current model**, and treats plans, TDD, worktrees, subagents, broad suites, and review stages as tools the model reaches for when they pay, not as stages.
 
-It keeps only five invariants:
+A task is done when:
 
-- observable outcome;
-- independently verifiable progress;
-- fresh evidence after relevant edits;
-- scope discipline;
-- conditional escalation.
+- the requested behavior exists and the model has watched it work, on evidence produced after the last edit that could affect it;
+- the change is the size of the request;
+- the report says what changed, what proved it, and what is still open.
 
-It does **not** require planning documents, TDD, worktrees, subagents, broad test suites, or review stages for every task.
+Larger work is split into units that each end in a check. A unit returns a five-line report (`Unit` / `Files` / `Check` / `Cut` / `Open`) and is graded T1–T4 by its hardest fact; the grade picks the model only when the unit is delegated:
 
-## Feature branch and PR in 0.16.0
-
-Feature work now runs on its own branch and ends in an open pull request, without being asked each time:
-
-| Step | When | What happens |
+| Tier | Example | Model |
 |---|---|---|
-| Branch | after read-only inspection, before verification activation | switch to `feat/<slug>` (or `fix/`, `refactor/`) off the default branch |
-| Commit | after each unit's check passes | stage only that unit's files; Conventional Commits message |
-| PR | after the Finish checks | `git push -u` and `gh pr create` against the default branch; `--draft` while anything is unverified |
+| T1 mechanical | rename, caller migration, config edit | main thread; bulk → a `CHEAP DELEGATE` child on Luna / low |
+| T2 standard | one module, data shape and check known | main thread or a `WORKHORSE` child on Sol / medium |
+| T3 hard | cross-module interface, concurrency, subtle algorithm, auth/data/migration boundary, unlocated root cause | a `WORKHORSE` child on Astra / high |
+| T4 frontier | invariants across many subsystems, or two failed T3 attempts sharing a premise | a `STRONG REASONING` child on Astra / xhigh sketches; units run at T2/T3 against the sketch |
 
-The main thread owns every git step; delegated Codex subagents never branch, commit, or push. Pre-existing uncommitted changes are never stashed, discarded, or committed. The skill never merges, force-pushes, or pushes to the default branch. It skips the flow when the user says so, for prototypes and investigations, outside a git repository, or when the repository prescribes its own flow. When the sandbox, push, or `gh` blocks the step (after one approval request), it leaves the branch and commits in place and reports the command to run. Hooks are unchanged: they diff the activation commit against the working tree, so per-unit commits still count toward Impact drift. Details: [branch-and-pr](plugins/high-agency/skills/high-agency-coding/references/branch-and-pr.md).
+Feature work lands on its own branch (`feat/…`, `fix/…`, `refactor/…`), with one Conventional Commits commit per verified unit, and finishes as an open pull request (a draft while anything is unverified). The main thread owns git; delegates never branch, commit, or push. Details: [branch-and-pr](plugins/high-agency/skills/high-agency-coding/references/branch-and-pr.md).
 
-## Direction vs unit layers in 0.15.0
+## Release history
 
-Two skills now split the work that one skill used to cover:
-
-| Layer | Skill | Owns |
-|---|---|---|
-| Direction | `high-agency-coding` | Outcome and acceptance criteria, material assumptions, the five-line preflight, route, Impact budget and drift, verification budget, finish. |
-| Unit | `high-agency-unit` | How one unit of code is written: feature / bug-fix / refactor / perf / prototype playbooks, data shape first, guards at boundaries only, behavior-level tests, and an over-implementation checklist run on the diff. |
-
-Handoff contract: direction passes down the acceptance criteria the unit owns, the preflight `Impact:` line with the write boundary, and the allowed verification scope. The unit returns a five-line report (`Unit` / `Files` / `Check` / `Cut` / `Open`). A unit never widens outcome, budget, or verification scope on its own; it reports the pressure and direction applies the existing drift policy.
-
-The checklist targets the over-implementation seen in detailed feature work: options no caller sets, one-caller wrappers, defensive guards inside trusted internals, compatibility shims, unrequested features, narrating comments, and tests of implementation details. Each hit is deleted unless an acceptance criterion requires it.
-
-A writing WORKHORSE or CHEAP DELEGATE spawn brief carries the same three inputs and instructs the child to follow the unit skill and return the unit report.
-
-The unit layer adds no plan document, mandatory TDD, subagent fan-out, or review stage, and it defers to the 0.14.0 retest policy instead of restating it. The preflight format, hooks, and model routing are unchanged. The unit skill adapts the `pstack` plugin from [`cursor/plugins`](https://github.com/cursor/plugins/tree/2eaf46574b25cdf7ef8c849837099b866b7438ce/pstack) (MIT) in original wording; see [examples and pinned attribution](plugins/high-agency/skills/high-agency-unit/references/unit-craft.md) for what was adopted and what was left out. This is an instruction change; it does not claim a measured quality gain.
-
-## Retest policy in 0.14.0
-
-Verification runs are bounded by evidence, not by guard reminders or continuation passes:
-
-| Situation | Behavior |
+| Version | Change |
 |---|---|
-| Check passed and nothing changed since | Reuse the pass; no repeat run. |
-| Check failed | One focused fix, then one retest. A second failure ends the retry loop: report or escalate. |
-| More confidence needed | Add distinct test data (representative, boundary, invalid/edge, regression) in a single run instead of repeating the same run. The post-fix retest includes at least one case that differs from the failing run. |
-
-The verification hook enforces the first two rows: an identical verification command on an unchanged snapshot — after a pass, or after a failure with no fix — is denied once at `PreToolUse` with this guidance. Issuing the same command again runs it, so explicit user-requested repeats and external environment fixes are never blocked. Failed runs of the same check are counted, and the Stop guard stops asking for a rerun once the fix-and-retest budget is spent. Guard and continuation reminders now ask for checks only where an edit invalidated earlier evidence.
-
-This addresses a reported pattern where a single passing test was run about six times across the verification guard, Impact/diff reminders and continuation passes without any intervening change.
-
-## Coding principles in 0.13.0
-
-This release introduced four disciplines. Since 0.15.0, the first and last live in `high-agency-coding` (direction) and the middle two in `high-agency-unit`:
-
-| Principle | Behavior |
-|---|---|
-| Think before coding | Inspect contracts, state material assumptions, and resolve consequential ambiguity; proceed on reasonable reversible defaults. |
-| Simplicity first | Build the smallest complete solution and avoid speculative features, dependencies, configuration, or abstractions. |
-| Surgical changes | Keep edits tied to the requested outcome, preserve surrounding style, and clean up only code made unused by this change. |
-| Goal-driven execution | Choose observable acceptance criteria and checks that can expose a wrong result; finish with sufficient fresh evidence. |
-
-For bugs, a regression check should distinguish the exact failure. For refactors, compare relevant behavior before and after when feasible. Trivial prose edits can use direct inspection. These are skill and role instructions; they do not add hooks, mandatory TDD, blanket approval questions, or unbounded retries. Runtime routing and the five-line preflight format are unchanged.
-
-The integration adapts the [Karpathy-inspired community guidelines](https://github.com/multica-ai/andrej-karpathy-skills/tree/2c606141936f1eeef17fa3043a72095b4765b9c2) in original wording. See [examples and pinned attribution](plugins/high-agency/skills/high-agency-coding/references/coding-principles.md) and [evaluation scenarios](evals/scenarios.md). This release does not establish comparative quality, token, or cost improvements.
+| 0.18.0 | Skills rewritten as goal statements; unit difficulty tiers T1–T4 added; routing reference updated to GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol, and GPT-6.3 Astra; CI baseline moved to Codex 0.180.0. Hooks unchanged. (0.17.0 was a Claude Code-only release and is skipped here.) |
+| 0.16.0 | Feature work runs on a branch and ends in a pull request. |
+| 0.15.0 | Direction (`high-agency-coding`) and unit (`high-agency-unit`) layers split; the unit layer adapts the `pstack` plugin from [`cursor/plugins`](https://github.com/cursor/plugins/tree/2eaf46574b25cdf7ef8c849837099b866b7438ce/pstack) (MIT) in original wording. See [attribution](plugins/high-agency/skills/high-agency-unit/references/unit-craft.md). |
+| 0.14.0 | The verification hook denies one identical rerun of a check that cannot produce new evidence. Still enforced. |
+| 0.13.0 | Explicit assumptions, proportional implementation, focused edits, and observable acceptance criteria, adapted from the [Karpathy-inspired community guidelines](https://github.com/multica-ai/andrej-karpathy-skills/tree/2c606141936f1eeef17fa3043a72095b4765b9c2) in original wording. See [attribution](plugins/high-agency/skills/high-agency-coding/references/coding-principles.md). |
+| 0.12.1 | Impact parsing bounded per line. |
+| 0.12.0 | Routing audit: catalog lookup, freshness, entitlement, and dispatch are separate evidence checks. |
 
 ## Adaptive model routing
 
 Multi-model work is optional and only activates when delegation has real leverage: independent workstreams, large read-only exploration, high-impact architecture/security, repeated hard failures, or cheap bounded mechanical work.
 
-When native Codex multi-agent tools are available, High Agency asks for an explicit model and supported reasoning effort per delegated subtask. Resolve exact model IDs from the active host's complete, current catalog for the same account, provider, and configuration. Family names below are policy preferences; they are not fixed release IDs.
+When native Codex multi-agent tools are available, High Agency asks for an explicit model and supported reasoning effort per delegated subtask. Resolve exact model IDs from the active host's complete, current catalog for the same account, provider, and configuration. Family names below are policy preferences; they are not fixed release IDs. As reviewed on 2026-12-31, the families' current releases are GPT-6 Luna, GPT-6.1 Terra, GPT-6.2 Sol, and GPT-6.3 Astra, and Codex 0.180.0's catalog resolved `CHEAP DELEGATE` to Luna, `BROAD MAP` and `WORKHORSE` to Sol, and `STRONG REASONING` to Astra.
 
 | Work | Preferred family and desired effort |
 |---|---|
@@ -119,7 +99,7 @@ The main thread remains the integrator.
 
 **Important:** the primary session model stays unchanged. Routing is optional guidance for bounded native subtasks; plugin code does not force dispatch or launch agents. The skill uses the current main model directly when that is efficient. If native subagents or a requested model are unavailable, it stays single-agent or follows the supported fallback chain. Explicit user/admin model pins remain in place.
 
-Before the first code/config mutation, High Agency now emits one unified preflight from the same read-only inspection:
+Before the first code/config mutation, the model states scope and route once:
 
 ```text
 Preflight: <short task-shape summary>
@@ -236,7 +216,7 @@ Hooks detect edits made through native edit tools **and** shell commands, genera
 3. Stop compares the current tree against those snapshots.
 4. A relevant later edit invalidates stale verification.
 
-The hook does not run project tests automatically. It denies one identical rerun of a verification command when it cannot produce new evidence (see [retest policy](#retest-policy-in-0140)).
+The hook does not run project tests automatically. It denies one identical rerun of a verification command when it cannot produce new evidence (after a pass, or after a failure with no fix in between); issuing the same command again runs it.
 
 ## Conditional review
 
@@ -497,7 +477,9 @@ End-to-end success claims are intentionally not published without equal-model/eq
 
 ## Development status
 
-**v0.12.0 remains the runtime evaluation baseline; v0.13.0 adds the requested coding-principle guidance; v0.14.0 bounds repeated verification runs; v0.15.0 splits direction from unit-level implementation; v0.16.0 runs feature work on a branch and ends it in a pull request.**
+**v0.12.0 remains the runtime evaluation baseline; v0.13.0 adds the requested coding-principle guidance; v0.14.0 bounds repeated verification runs; v0.15.0 splits direction from unit-level implementation; v0.16.0 runs feature work on a branch and ends it in a pull request; v0.18.0 rewrites the skills as goal statements for the current model generation.**
+
+The 0.18.0 update changes skills, routing documentation, and the instruction-contract tests only. Hooks, the catalog helper, and runtime heuristics are untouched. Real Codex 0.180.0 installed the plugin from the local marketplace and the catalog helper resolved every route on Linux; Windows and macOS run in CI. Whether goal-first guidance improves results on the current models is not established until the `evals/` scenarios are run with matched settings.
 
 The 0.16.0 update changes skills and delegation prompts only; hooks are untouched.
 
