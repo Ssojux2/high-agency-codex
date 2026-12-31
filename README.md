@@ -4,6 +4,8 @@ High Agency is a lightweight coding scaffold that trusts the model. It states wh
 
 Current version: **0.18.0**
 
+> **One repository for every harness.** The same skills are packaged for Claude Code and Google Antigravity, and as plain Agent Skills for any other harness, in [Ssojux2/high-agency](https://github.com/Ssojux2/high-agency). This repository mirrors `hosts/codex/` there, so either one installs the same Codex plugin.
+
 ## Prerequisites
 
 **Python 3.10+ must be available on the PATH inherited by Codex.**
